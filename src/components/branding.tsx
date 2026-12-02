@@ -21,7 +21,7 @@ export function BrandingEffects() {
     }
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', b.siteName);
     if (b.favicon?.trim() || b.logo?.trim()) {
-      const href = b.favicon?.trim() || b.logo.trim();
+      const href = '/logo.png';
       let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
       if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
       link.href = href;
@@ -31,7 +31,7 @@ export function BrandingEffects() {
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!link) return;
-    const icon = b.thumbnail?.trim();
+    const icon = null;
     const manifest = {
       name: b.siteName, short_name: b.siteName, lang: 'ar', dir: 'rtl', start_url: '/', scope: '/', display: 'standalone',
       background_color: b.background || '#10241e', theme_color: b.themeColor || b.background || '#10241e',
