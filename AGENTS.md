@@ -20,3 +20,5 @@
 - Site data flows through one snapshot server function (`fetchSnapshot`) and one action server function (`runAction`, the former /api/action). `router.refresh()` from the Next shim invalidates the snapshot query.
 - `src/lib/next-shims/*` give imported components their old Next.js imports (Link, useRouter, cookies, NextResponse); prefer TanStack APIs in new code.
 - Record migration path: dashboard backup JSON import (`backup.import`) strips password hashes, converts ISO timestamps and resets id sequences.
+- Undetermined schedule fields use empty strings and shared `src/lib/match-schedule.ts` validation; display formatters provide Arabic fallbacks so no fabricated appointment is saved.
+- The uploaded league calendar is represented in `src/lib/fahud-fixtures.ts`; reconcile unordered team pairs within each tournament and infer byes from complete rounds, preserving existing fixture IDs/results.

@@ -9,6 +9,7 @@ import { createAuthAccount, deleteAuthAccount, getCurrentUser, type CurrentUser 
 import { calculateTable, playerStats } from '@/lib/stats';
 import { handleSocial } from '@/lib/social-api';
 import type { Snapshot } from '@/lib/data';
+import { scheduleDate, scheduleTime, roundDate } from '@/lib/match-schedule';
 
 type Payload = Record<string, unknown>;
 function text(p: Payload, key: string, max = 500, required = true) { const v = p[key]; if (v === undefined || v === null || v === '') { if (required) throw new Error('يرجى إكمال الحقل المطلوب: ' + key); return ''; } if (typeof v !== 'string' || v.length > max) throw new Error('قيمة غير صالحة أو طويلة جداً: ' + key); const result = v.trim(); if (required && !result) throw new Error('يرجى إكمال الحقل المطلوب'); return result; }
@@ -206,7 +207,7 @@ export async function POST(request: NextRequest) {
         let sourceTournamentId: number | null = p.sourceTournamentId ? num(p, 'sourceTournamentId') : null; const qualifiers = p.qualifiers ? num(p, 'qualifiers', 1, 10) : 0;
         if (sourceTournamentId) { if (p.id && sourceTournamentId === num(p, 'id')) throw new Error('لا يمكن ربط البطولة بنفسها'); const [source] = await db.select().from(s.tournaments).where(eq(s.tournaments.id, sourceTournamentId)); if (!source || source.format === 'cup') throw new Error('التأهل يُربط بدوري أو بطولة مجموعات فقط'); if (!qualifiers) throw new Error('حدد عدد المتأهلين من البطولة المصدر'); }
         const qualificationRule = ['top', 'topAndBottom', 'groupWinners'].includes(String(p.qualificationRule)) ? String(p.qualificationRule) : 'top';
-        const values = { name: text(p, 'name', 120), season: text(p, 'season', 40), format, teamIds, startDate: text(p, 'startDate'), description: text(p, 'description', 3000, false), sourceTournamentId, qualifiers: sourceTournamentId ? qualifiers : 0, qualificationRule };
+        const values = { name: text(p, 'name', 120), season: text(p, 'season', 40), format, teamIds, startDate: scheduleDate(p.startDate), description: text(p, 'description', 3000, false), sourceTournamentId, qualifiers: sourceTournamentId ? qualifiers : 0, qualificationRule };
         if (p.id) await db.update(s.tournaments).set(values).where(eq(s.tournaments.id, num(p, 'id'))); else { const [t] = await db.insert(s.tournaments).values(values).returning(); result.id = t.id; } break;
       }
       case 'tournament.generate': {
@@ -225,13 +226,13 @@ export async function POST(request: NextRequest) {
         if (t.format === 'groups' && t.teamIds.length < 6) throw new Error('نظام المجموعات يحتاج إلى 6 فرق على الأقل');
         if (existing.length) await db.delete(s.matches).where(inArray(s.matches.id, existing.map(m => m.id)));
         const teamList = await db.select().from(s.teams); const stadium = teamList.find(x => x.id === t.teamIds[0])?.stadium || 'ملعب الناصرية الشعبي';
-        const base = { tournamentId: t.id, time: '19:30', stadium, referee: 'تُحدد لاحقاً' }; const fixtures: (typeof s.matches.$inferInsert)[] = [];
-        const addRoundRobin = (list: number[], group = '', stage = 'league') => { const rotation = [...list]; if (rotation.length % 2) rotation.push(-1); for (let r = 0; r < rotation.length - 1; r++) { for (let i = 0; i < rotation.length / 2; i++) { const homeId = rotation[i], awayId = rotation[rotation.length - 1 - i]; if (homeId > 0 && awayId > 0) { const d = new Date(t.startDate + 'T12:00:00'); d.setDate(d.getDate() + r * 4); fixtures.push({ ...base, homeId, awayId, round: `الجولة ${r + 1}`, stage, group, date: d.toISOString().slice(0, 10) }); } } rotation.splice(1, 0, rotation.pop()!); } };
+        const base = { tournamentId: t.id, time: t.startDate ? '19:30' : '', stadium, referee: 'تُحدد لاحقاً' }; const fixtures: (typeof s.matches.$inferInsert)[] = [];
+        const addRoundRobin = (list: number[], group = '', stage = 'league') => { const rotation = [...list]; if (rotation.length % 2) rotation.push(-1); for (let r = 0; r < rotation.length - 1; r++) { for (let i = 0; i < rotation.length / 2; i++) { const homeId = rotation[i], awayId = rotation[rotation.length - 1 - i]; if (homeId > 0 && awayId > 0) { const date = roundDate(t.startDate, r * 4); fixtures.push({ ...base, homeId, awayId, round: `الجولة ${r + 1}`, stage, group, date }); } } rotation.splice(1, 0, rotation.pop()!); } };
         if (t.format === 'league') addRoundRobin(t.teamIds);
         else {
           let firstStage = 'quarter';
           if (t.format === 'groups') { firstStage = 'semi'; const half = Math.ceil(t.teamIds.length / 2); ['المجموعة الأولى', 'المجموعة الثانية'].forEach((group, i) => addRoundRobin(t.teamIds.slice(i * half, (i + 1) * half), group, 'group')); }
-          else { const size = 2 ** Math.ceil(Math.log2(t.teamIds.length)); firstStage = ({ 2: 'final', 4: 'semi', 8: 'quarter', 16: 'round16', 32: 'round32' } as Record<number, string>)[size]; const stageCount = Math.log2(size); for (let stage = 0; stage < stageCount; stage++) { const count = 2 ** (stageCount - stage - 1); const stageName = ['final', 'semi', 'quarter', 'round16', 'round32'][Math.log2(count)]; for (let slot = 0; slot < count; slot++) { const d = new Date(t.startDate + 'T12:00:00'); d.setDate(d.getDate() + stage * 5); fixtures.push({ ...base, homeId: t.teamIds[0], awayId: t.teamIds[1], date: d.toISOString().slice(0, 10), stage: stageName, bracketSlot: slot, round: ({ final: 'النهائي', semi: 'نصف النهائي', quarter: 'ربع النهائي', round16: 'دور 16', round32: 'دور 32' } as Record<string, string>)[stageName] }); } } }
+          else { const size = 2 ** Math.ceil(Math.log2(t.teamIds.length)); firstStage = ({ 2: 'final', 4: 'semi', 8: 'quarter', 16: 'round16', 32: 'round32' } as Record<number, string>)[size]; const stageCount = Math.log2(size); for (let stage = 0; stage < stageCount; stage++) { const count = 2 ** (stageCount - stage - 1); const stageName = ['final', 'semi', 'quarter', 'round16', 'round32'][Math.log2(count)]; for (let slot = 0; slot < count; slot++) { const date = roundDate(t.startDate, stage * 5); fixtures.push({ ...base, homeId: t.teamIds[0], awayId: t.teamIds[1], date, stage: stageName, bracketSlot: slot, round: ({ final: 'النهائي', semi: 'نصف النهائي', quarter: 'ربع النهائي', round16: 'دور 16', round32: 'دور 32' } as Record<string, string>)[stageName] }); } } }
           const first = fixtures.filter(f => f.stage === firstStage);
           for (let i = 0; i < first.length; i++) { first[i].homeId = t.format === 'groups' ? t.teamIds[0] : t.teamIds[i * 2]; first[i].awayId = t.format === 'groups' ? t.teamIds[1] : t.teamIds[i * 2 + 1] ?? first[i].homeId; }
           const final = fixtures.find(f => f.stage === 'final');
@@ -327,8 +328,8 @@ export async function POST(request: NextRequest) {
       }
       case 'match.save': {
         allow('canEditMatches'); const homeId = num(p, 'homeId'), awayId = num(p, 'awayId'); if (homeId === awayId) throw new Error('لا يمكن للفريق مواجهة نفسه'); await findTeam(homeId); await findTeam(awayId);
-        const date = text(p, 'date'); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('تاريخ غير صالح');
-        const time = text(p, 'time'); if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('وقت غير صالح');
+        const date = scheduleDate(p.date);
+        const time = scheduleTime(p.time);
         const refereeId = p.refereeId ? num(p, 'refereeId') : null; const refereeRow = refereeId ? (await db.select().from(s.referees).where(eq(s.referees.id, refereeId)))[0] : null;
         const values = { homeId, awayId, date, time, stadium: text(p, 'stadium', 120), referee: refereeRow ? refereeRow.name : text(p, 'referee', 100, false), refereeId, round: text(p, 'round', 70, false), tournamentId: p.tournamentId ? num(p, 'tournamentId') : null, report: text(p, 'report', 6000, false) };
         if (p.id) await db.update(s.matches).set(values).where(eq(s.matches.id, num(p, 'id'))); else { const [m] = await db.insert(s.matches).values(values).returning(); result.id = m.id; } break;

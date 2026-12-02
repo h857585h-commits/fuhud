@@ -1,4 +1,5 @@
 import type { Snapshot, Match, Team, Player } from './data';
+import { scheduleDate, scheduleTime } from './match-schedule';
 export type TeamStats = { teamId: number; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; gd: number; points: number; form: string[] };
 export function calculateTable(matches: Match[], teams: Team[], tournamentId?: number, group?: string): TeamStats[] {
   const selected = matches.filter(m => m.status === 'finished' && (!tournamentId || m.tournamentId === tournamentId) && (!group || m.group === group));
@@ -20,7 +21,7 @@ export function playerStats(data: Pick<Snapshot, 'players' | 'events' | 'matches
 }
 export const positionLabels: Record<string, string> = { GK: 'حارس مرمى', DEF: 'مدافع', MID: 'وسط', FW: 'مهاجم' };
 export const statusLabels: Record<string, string> = { scheduled: 'لم تبدأ', live: 'مباشر الآن', finished: 'انتهت', active: 'جارية', upcoming: 'قادمة' };
-export function arabicDate(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }) { return new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('ar-IQ-u-nu-latn', options); }
-export function arabicTime(time: string) { const [h, m] = time.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'م' : 'ص'}`; }
+export function arabicDate(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }) { try { const valid = scheduleDate(date); return valid ? new Date(`${valid}T12:00:00`).toLocaleDateString('ar-IQ-u-nu-latn', options) : 'تاريخ غير محدد'; } catch { return 'تاريخ غير محدد'; } }
+export function arabicTime(time: string) { try { const valid = scheduleTime(time); if (!valid) return 'وقت غير محدد'; const [h = 0, m = 0] = valid.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'م' : 'ص'}`; } catch { return 'وقت غير محدد'; } }
 export function getTeam(data: Pick<Snapshot, 'teams'>, id: number) { return data.teams.find(t => t.id === id); }
 export function getPlayer(data: Pick<Snapshot, 'players'>, id?: number | null) { return data.players.find(p => p.id === id); }
