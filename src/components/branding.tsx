@@ -49,7 +49,8 @@ export function SiteBrand({ small = false }: { small?: boolean }) {
   const { data } = useApp();
   const b = resolveBranding(data.branding);
   return <div className="brand">
-    <img src={b.logo?.trim() || '/icon.svg'} alt={`شعار ${b.siteName}`} width={small ? 34 : 42} height={small ? 38 : 46} className="shrink-0 object-contain" />
+<img src="/logo.png" alt={`شعار ${b.siteName}`} width={small ? 34 : 42} height={small ? 38 : 46} className="shrink-0 object-contain" />
+
     <div className="min-w-0">
       <div className="brand-name whitespace-normal leading-7">{b.siteName}</div>
       <div className="brand-sub">{b.siteNameEn}</div>
