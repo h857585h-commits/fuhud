@@ -1,9 +1,380 @@
+import { db } from '@/db';
+import * as s from '@/db/schema';
+import { sql, eq } from 'drizzle-orm';
+
 export function dateKey(date = new Date()) { return new Date(date.getTime() + 3 * 3600000).toISOString().slice(0, 10); }
 export function shiftDate(days: number) { const d = new Date(); d.setDate(d.getDate() + days); return dateKey(d); }
-/**
- * The Replit build auto-seeded demo content on first request. On Lovable Cloud the site
- * starts empty (real data is imported from the old database); the first account to sign
- * in becomes the platform owner.
- */
-export function seedEnabled() { return false; }
-export async function ensureSeeded() {}
+export function seedEnabled() { return true; }
+
+const COACHES: { id: number; manager: string }[] = [
+  { id: 47, manager: 'نافع كاظم' },
+  { id: 45, manager: 'سجاد عبد' },
+  { id: 40, manager: 'علي رشاد' },
+  { id: 50, manager: 'وليد نعمه' },
+  { id: 42, manager: 'أحمد كاطع' },
+  { id: 48, manager: 'أمجد محسن' },
+  { id: 46, manager: 'مرتضى وارد عبد الرزاق' },
+  { id: 53, manager: 'وسام كاظم' },
+  { id: 43, manager: 'رافع جاسم' },
+  { id: 54, manager: 'أكرم محمد' },
+  { id: 51, manager: 'صادق موحان' },
+  { id: 52, manager: 'عباس جيجان' },
+];
+
+type PlayerSeed = typeof s.players.$inferInsert;
+
+const PLAYERS: PlayerSeed[] = [
+  // === الأحمدي (25 لاعباً) ===
+  { teamId: 47, name: 'محمد نعيم', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'علي', number: 12, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'جعفر خالد', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'مصطفى محمد غدار', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'علي هلال', number: 2, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'حسين محمد', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'عباس كاظم', number: 3, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'علي عباس', number: 15, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'مسلم علي', number: 4, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'سجاد كاظم', number: 20, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'كرار هلال', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'احمد علي', number: 21, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'مصطفى محمد', number: 6, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'علي', number: 22, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'طالب ابراهيم', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'علي كاظم', number: 66, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'أمين فالح', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'حسين قاسم', number: 77, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'كريم رمضان', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'حسن صند', number: 82, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'مصطفى وهيب', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'كاظم قاسم', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'علي رزاق', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'أحمد حسين (الغريب)', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 47, name: 'عباس حاكم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === التضامن (28 لاعباً) ===
+  { teamId: 45, name: 'علي ماجد حميد', number: 3, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'مسلم عبد الواحد خيون', number: 36, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'محمد جاسم', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'حسن رزاق', number: 44, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'حسين منتظر كريم', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'حسين سعيد يوسف', number: 50, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'مهدي كاظم حبول', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'مالك طاهر', number: 54, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'انفر كريم صابر', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'أيوب داعل بغيت', number: 80, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'حسن خضير حسن', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'حيدر مايع', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'أحمد سمير عزيز', number: 13, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'أحمد ذلفقار شريف', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'حسين وفاء عبد العباس', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'مرتضى محمد جاسم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'كرار مشتاق طالب', number: 15, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'عامر خضير حسن', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'مصطفى ستار جاسم', number: 18, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'منتظر حميد دغيمه', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'مرتضى داود اضعيمه', number: 19, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'باقر ضياء داخل', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'أحمد سمير', number: 20, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'كرار عقيل كاظم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'محمد عبد الأمير', number: 22, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'محمد ماجد حميد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'محمد جاسم علي', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 45, name: 'رسول عبد الكاظم', number: 24, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === الشباب (24 لاعباً) ===
+  { teamId: 40, name: 'بارين صديق', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'سجاد حيدر', number: 19, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'بندر عبد الله', number: 3, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'مؤمل رعد', number: 21, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حسن ميثم', number: 4, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حيدر ثامر', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'كرار هاتف', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'لطيف سعيد', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'محمد حكيم', number: 6, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'مرتضى أحمد', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حسين', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حسين علي ديوان', number: 24, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'زيون', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حنين', number: 33, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'احمد حوده', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حسين رياض', number: 44, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'علي إياد', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'عباس سعود', number: 55, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'كمال يحيى', number: 12, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'حسن مجيد', number: 88, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'علي جهاد', number: 17, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'مصطفى حيدر', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'علي كولي', number: 18, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 40, name: 'مؤمل ثاجب', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === السلام (21 لاعباً) ===
+  { teamId: 50, name: 'علي ممدوح', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'يوسف حسن', number: 13, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'سجاد جمعه', number: 3, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'محمد عذاب', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'مصطفى علي عبادي', number: 4, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'منتظر أحمد', number: 17, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'حسين سبهان', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'حسن سعد', number: 18, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'علي محمد', number: 6, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'محمد علي', number: 20, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'منتظر عبد الكاظم', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'سجاد سعد', number: 21, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'علي مسلم', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'عباس عبد الساده', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'حسن سبهان', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'سجاد مهند', number: 25, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'حسين أحمد', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'حيدر شعبان', number: 30, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'كاظم كريم', number: 12, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'محمد شاكر', number: 33, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 50, name: 'حسام ضرغام', number: 35, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === الحرية (19 لاعباً) ===
+  { teamId: 42, name: 'مرتضى محور', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'محمد رعد (ميدة)', number: 18, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'مصطفى رحيم', number: 2, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'أحمد شناوه', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'ناجي مصاول', number: 3, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'محمد صالح', number: 25, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'احمد حسن سلطان', number: 4, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'علي محسن', number: 66, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'احمد رحنان', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'علي رعد حمود', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'منتظر ناجي مصاول', number: 6, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'همام رحمار', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'احمد ناجي مصاول', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'حسين عبد الزهره', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'مقتدى علي كاظم', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'صادق حسين', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'حسين رعد حمود', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'كرار كاظم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 42, name: 'مرتضى عبد الزهره', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === الزوراء (17 لاعباً) ===
+  { teamId: 48, name: 'مصطفى أحمد', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'علي حسين', number: 24, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'مصطفى حسين', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'سعد نزال', number: 25, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'علي موحان', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'مرتضى عبدالحسين (ابو الليل)', number: 77, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'مؤمن عباس', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'عباس صلاح', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'حسين محمد', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'سيف هادي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'كرار حسين', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'مصطفى مهدي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'محمد عبد حمزه', number: 15, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'زين العابدين عبد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'حسن وسام', number: 19, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'قيصر ضمهر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 48, name: 'كاظم حسين', number: 20, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === الأمجاد (20 لاعباً) ===
+  { teamId: 46, name: 'مؤمل مناضل', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'حسين باقر', number: 16, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'محمد صلاح', number: 2, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'حسن كريم', number: 17, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'حسين محمد', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'حسين كريم', number: 20, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'محمد عواد', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'علي فرحان', number: 39, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'عامر شعلان', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'علي جواد', number: 44, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'محمد علاوي', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'منتظر عبد الحسن', number: 69, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'حسين غني', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'حسن راسد', number: 75, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'أحمد محمد', number: 12, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'يوسف هلال', number: 88, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'كرار سعد', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'باقر وارد', number: 90, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'امجد جبار', number: 15, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 46, name: 'مصطفى مسلم', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === المجد (25 لاعباً) ===
+  { teamId: 53, name: 'مرتضى عزيز', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'مهدي جمعه', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'قيس غافور', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'حسن مهدي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'حسين شعبث', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'احمد طالب', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'علي محمد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'مصطفى كلاح', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'طالب شعبث', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'زين العابدين علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'علي صالح', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'سجاد تيسير', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'حسين شدود', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'محمد طارق', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'حيدر جواد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'جعفر صادق', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'مؤمل كريم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'خالد عاشور', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'حسين مرتضى', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'مؤمل سعد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'مرتضى عباس', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'علي رياض', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'منتهى ناهض', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'علاء رحمن', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 53, name: 'كرار عايد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === القادسية (17 لاعباً) ===
+  { teamId: 43, name: 'مصطفى صالح ثامر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'علي عبد الله نعمة', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'حسين صالح ثامر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'محسن محمد نعمة', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'سجاد حسين علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'كرار ذياب عطشان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'عباس صالح ثامر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'مرتضى الحاشي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'عقيد فلاح حسن', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'عباس رافع جاسم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'سجاد صباح ريحان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'كرار جمعة الفهداوي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'علي صمد رسول', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'حسن فراس شريف', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'حسن صمد رسول', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'كرار حسن كامل', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 43, name: 'نور الدين صباح موحان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === النجوم (23 لاعباً) ===
+  { teamId: 49, name: 'مؤمل حميد', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'منتظر جابر', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'باقر جابر', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'عباس رشيد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'عباس عذاب', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'علي جابر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'سلام عبد الله', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'باقر عبد الصاحب', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'عباس هادي', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'حسين محمد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'حسين حميد', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'أحمد عبد اليمة', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'طالب شدود', number: 14, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'مؤمن علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'فاضل عبد الصاحب', number: 15, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'مجتبى علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'عضيد هادي', number: 17, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'مقتدى محمد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'حسن هادي', number: 18, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'عباس جابر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'مرتجى علي', number: 19, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'مصطفى علي شدود', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 49, name: 'علي هادي', number: 20, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === النجمة (20 لاعباً) ===
+  { teamId: 54, name: 'سجاد عباس', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'رعد نسيم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'باقر سوكانه', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'صادق ابراهيم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'محمد رسول', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'حسين غالي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'مصطفى مويد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'مهدي نجم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'احمد علي شرهان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'محمد غائب', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'احمد ريحان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'عباس حميد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'محسن علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'يوسف عبد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'محمد نسيم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'علي غائب', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'كرار عبد الله', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'علي جبار', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'محمد علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 54, name: 'عدنان جاسم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === التآزر (23 لاعباً) ===
+  { teamId: 51, name: 'ضياء حسين', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'حسين سرحان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'سجاد حيدر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'كاظم قاسم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'كاظم سرحان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'مروان ثامر', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'مسلم يحيى', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'عباس علي', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'علي حميد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'عباس يحيى', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'محمد جواد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'علي حسن', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'جهاد جاسم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'عباس عبد الزهره', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'عباس سالم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'منتظر ستار', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'حسين عباس', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'احمد راضي سلمان', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'كرار حسن', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'علي فريد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'دريس', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'علي كريم', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 51, name: 'حسين خالد', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === الوحدة (10 لاعبين) ===
+  { teamId: 41, name: 'حسين عبود', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'محمد ستار', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'ازهر ضياء', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'حسين علي', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'احمد حسام', number: 6, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'مصطفى عزيز', number: 12, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'عباس علي', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'عباس فائق', number: 30, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'مصطفى منخي', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 41, name: 'علي يحيى', number: 99, position: 'MID', age: 22, photo: '', bio: '' },
+
+  // === الميثاق (24 لاعباً) ===
+  { teamId: 52, name: 'حسن مرتضى', number: 1, position: 'GK', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'حسين علي', number: 18, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'حيدر جواد', number: 2, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'علي', number: 21, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'عباس سامي', number: 3, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'احمد ماجد', number: 22, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'قاسم عبد الساده', number: 4, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'مصطفى حيدر', number: 23, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'جعفر عبد الزهره', number: 5, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'حسن رحمن', number: 30, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'مرتضى محمود', number: 6, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'مصطفى عبد العالي', number: 33, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'مرتضى حسن', number: 7, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'عباس راسد', number: 55, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'احمد عباس', number: 8, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'عباس باسم', number: 66, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'علي رحمن', number: 9, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'عباس عبد العالي', number: 77, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'جعفر احمد', number: 10, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'مهدي حسين', number: 87, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'علي خضير', number: 11, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'أحمد عماد', number: 98, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'فاضل علي', number: 17, position: 'MID', age: 22, photo: '', bio: '' },
+  { teamId: 52, name: 'كاظم عبد الساده', number: 0, position: 'MID', age: 22, photo: '', bio: '' },
+];
+
+let seeded = false;
+
+export async function ensureSeeded() {
+  if (seeded) return;
+  try {
+    const existing = await db.select({ count: sql<number>`count(*)` }).from(s.players);
+    const count = Number(existing[0]?.count ?? 0);
+    if (count > 0) {
+      seeded = true;
+      return;
+    }
+
+    // Update coaches for the 14 teams
+    for (const c of COACHES) {
+      await db.update(s.teams).set({ manager: c.manager }).where(eq(s.teams.id, c.id));
+    }
+
+    // Insert 296 players in chunks of 50
+    for (let i = 0; i < PLAYERS.length; i += 50) {
+      const chunk = PLAYERS.slice(i, i + 50);
+      await db.insert(s.players).values(chunk);
+    }
+
+    seeded = true;
+    console.log(`[Seed] Successfully inserted ${PLAYERS.length} players and updated coaches.`);
+  } catch (err) {
+    console.error('[Seed Error]', err);
+  }
+}
