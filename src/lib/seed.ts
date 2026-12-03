@@ -351,30 +351,7 @@ const PLAYERS: PlayerSeed[] = [
 
 let seeded = false;
 
+// Roster import already applied once; this stays a no-op so concurrent first requests can never insert duplicates.
 export async function ensureSeeded() {
-  if (seeded) return;
-  try {
-    const existing = await db.select({ count: sql<number>`count(*)` }).from(s.players);
-    const count = Number(existing[0]?.count ?? 0);
-    if (count > 0) {
-      seeded = true;
-      return;
-    }
-
-    // Update coaches for the 14 teams
-    for (const c of COACHES) {
-      await db.update(s.teams).set({ manager: c.manager }).where(eq(s.teams.id, c.id));
-    }
-
-    // Insert 296 players in chunks of 50
-    for (let i = 0; i < PLAYERS.length; i += 50) {
-      const chunk = PLAYERS.slice(i, i + 50);
-      await db.insert(s.players).values(chunk);
-    }
-
-    seeded = true;
-    console.log(`[Seed] Successfully inserted ${PLAYERS.length} players and updated coaches.`);
-  } catch (err) {
-    console.error('[Seed Error]', err);
-  }
+  seeded = true;
 }
