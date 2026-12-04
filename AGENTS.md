@@ -22,3 +22,4 @@
 - Record migration path: dashboard backup JSON import (`backup.import`) strips password hashes, converts ISO timestamps and resets id sequences.
 - Undetermined schedule fields use empty strings and shared `src/lib/match-schedule.ts` validation; display formatters provide Arabic fallbacks so no fabricated appointment is saved.
 - The uploaded league calendar is represented in `src/lib/fahud-fixtures.ts`; reconcile unordered team pairs within each tournament and infer byes from complete rounds, preserving existing fixture IDs/results.
+- Player RP is computed client-side from finished matches in `src/lib/rp.ts` (no stored column). Why: always consistent with recorded results.

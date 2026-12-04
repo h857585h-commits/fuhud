@@ -40,7 +40,7 @@ export const matches = pgTable('matches', {
   status: text().notNull().default('scheduled'), homeScore: integer().notNull().default(0), awayScore: integer().notNull().default(0),
   minute: integer().notNull().default(0), penaltyHome: integer(), penaltyAway: integer(), round: text().notNull().default(''), stage: text().notNull().default('league'),
   group: text().notNull().default(''), bracketSlot: integer(), refereeId: integer(), report: text().notNull().default(''), views: integer().notNull().default(0),
-  clockPeriod: text().notNull().default(''), clockStartedAt: timestamp({ withTimezone: true, mode: 'string' }),
+  clockPeriod: text().notNull().default(''), clockStartedAt: timestamp({ withTimezone: true, mode: 'string' }), motmPlayerId: integer(),
 });
 export const matchEvents = pgTable('match_events', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), matchId: integer().notNull().references(() => matches.id, { onDelete: 'cascade' }),
