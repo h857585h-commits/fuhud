@@ -11,3 +11,6 @@
 - [ ] Final 31 referees, editing and linked accounts.
 - [ ] Home-screen installation button for Android/iOS.
 - [ ] Tests and signed-in/browser verification.
+## بطاقة اللاعب الرقمية
+- [ ] تطوير الملف والبطاقة وربطهما بإحصائيات RP الحالية والتصدير.
+- [ ] اختبار الترتيب والمشاركات والتصدير على الحاسوب والهاتف.
