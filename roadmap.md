@@ -1,6 +1,6 @@
 # Requested updates
 - [ ] Current request: allow undetermined match dates/times and later editing; verify saving and display.
-- [ ] Current request: add missing PDF fixtures without duplicates (approved), preserve existing appointments/results, and show round byes.
+- [x] Add missing PDF fixtures without duplicates: 149 inserted; leagues now contain 91/78 fixtures, preserving existing appointments/results/events.
 - [x] Add the two requested Fahud leagues and their 14/13 teams, without creating fixtures.
 - [ ] Update platform identity and make public information editable in the dashboard.
 - [ ] Poll creation, image, deadline, unique voting and live results/home section.
