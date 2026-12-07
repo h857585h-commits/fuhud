@@ -338,7 +338,7 @@ export async function POST(request: NextRequest) {
         allow('canEditMatches'); const id = num(p, 'id'), old = await findMatch(id); const status = text(p, 'status'); if (!['scheduled', 'live', 'finished'].includes(status)) throw new Error('حالة غير صالحة');
         const homeScore = num(p, 'homeScore', 0, 99), awayScore = num(p, 'awayScore', 0, 99);
         if (status === 'finished' && old.tournamentId && old.stage !== 'league' && old.stage !== 'group' && homeScore === awayScore && num(p, 'penaltyHome', 0, 30) === num(p, 'penaltyAway', 0, 30)) throw new Error('حدد نتيجة ركلات الترجيح لحسم التعادل في مباراة خروج المغلوب');
-        await db.update(s.matches).set({ status, homeScore, awayScore, minute: status === 'finished' ? 90 : num(p, 'minute', 0, 120), penaltyHome: p.penaltyHome === '' || p.penaltyHome === undefined ? null : num(p, 'penaltyHome', 0, 30), penaltyAway: p.penaltyAway === '' || p.penaltyAway === undefined ? null : num(p, 'penaltyAway', 0, 30), ...(p.report !== undefined ? { report: text(p, 'report', 6000, false) } : {}) }).where(eq(s.matches.id, id));
+        await db.update(s.matches).set({ status, homeScore, awayScore, minute: status === 'finished' ? 90 : num(p, 'minute', 0, 120), penaltyHome: p.penaltyHome === '' || p.penaltyHome === undefined ? null : num(p, 'penaltyHome', 0, 30), penaltyAway: p.penaltyAway === '' || p.penaltyAway === undefined ? null : num(p, 'penaltyAway', 0, 30), ...(p.motmPlayerId !== undefined ? { motmPlayerId: p.motmPlayerId === '' || p.motmPlayerId === null ? null : num(p, 'motmPlayerId') } : {}), ...(p.report !== undefined ? { report: text(p, 'report', 6000, false) } : {}) }).where(eq(s.matches.id, id));
         await advanceMatch(id); break;
       }
       case 'match.clock': {
