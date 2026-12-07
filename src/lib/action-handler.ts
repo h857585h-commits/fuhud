@@ -1,3 +1,4 @@
+import { safePush } from './push.server';
 import { NextResponse, type NextRequest } from '@/lib/next-shims/server';
 import { randomBytes } from 'node:crypto';
 import { cookies } from '@/lib/next-shims/headers';
@@ -352,6 +353,11 @@ export async function POST(request: NextRequest) {
         else throw new Error('خطوة غير صالحة'); break;
       }
       case 'event.add': {
+       safePush('matches', { 
+  title: 'منصة الفهود الرياضية', 
+  body: `${label} ${player.name} (${addedEvent.minute}′)`, 
+  href: `/matches/${m.id}` 
+}, `match:${m.id}:${addedEvent.id}`);
         const matchIdForRef = num(p, 'matchId'); if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(matchIdForRef))) throw new Error('تعديل الأحداث متاح لمدير المنصة، أو من يملك صلاحية تعديل المباريات، أو حكم المباراة المعتمد');
         const m = await findMatch(matchIdForRef); const teamId = num(p, 'teamId'); if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في المباراة');
         const type = text(p, 'type'); if (!['goal', 'yellow', 'red', 'own-goal', 'sub'].includes(type)) throw new Error('نوع الحدث غير صالح');
@@ -377,6 +383,11 @@ export async function POST(request: NextRequest) {
         await db.insert(s.lineups).values(values).onConflictDoUpdate({ target: [s.lineups.matchId, s.lineups.teamId], set: { formation: values.formation, published, positions } }); break;
       }
       case 'news.save': {
+        safePush('news', { 
+  title: 'خبر جديد في منصة الفهود', 
+  body: values.title, 
+  href: `/news/${result.id || p.id}` 
+}, `news:${result.id || p.id}`);
         const teamId = p.teamId ? num(p, 'teamId') : null; if (!superAdmin && !can('canPublishNews') && (!teamId || me.teamId !== teamId)) throw new Error('يمكنك نشر أخبار فريقك فقط — أو اطلب صلاحية نشر الأخبار');
         const values = { title: text(p, 'title', 180), excerpt: text(p, 'excerpt', 400), body: text(p, 'body', 16000), image: mediaUrl(text(p, 'image', 1000000, false) || '/images/stadium.jpg'), category: text(p, 'category', 70), teamId };
         if (p.id) { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (!article) throw new Error('الخبر غير موجود'); if (!superAdmin) ownedTeam(article.teamId!); await db.update(s.news).set(values).where(eq(s.news.id, article.id)); } else { const [article] = await db.insert(s.news).values(values).returning(); result.id = article.id; } break;
