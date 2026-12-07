@@ -29,6 +29,13 @@
       "when": 1795592823147,
       "tag": "0003_match_clock",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796626501299,
+      "tag": "0004_phone_push_notifications",
+      "breakpoints": true
     }
   ]
 }

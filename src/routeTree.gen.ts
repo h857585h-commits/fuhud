@@ -41,6 +41,7 @@ import { Route as SiteTournamentsIdRouteImport } from './routes/_site/tournament
 import { Route as SiteSocialChatIndexRouteImport } from './routes/_site/social.chat.index'
 import { Route as SiteSocialChatIdRouteImport } from './routes/_site/social.chat.$id'
 import { Route as SiteSocialPostIdRouteImport } from './routes/_site/social.post.$id'
+import { Route as ApiPublicJobsMatchRemindersRouteImport } from './routes/api/public/jobs/match-reminders'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
@@ -201,6 +202,12 @@ const SiteSocialPostIdRoute = SiteSocialPostIdRouteImport.update({
   path: '/social/post/$id',
   getParentRoute: () => SiteRoute,
 } as any)
+const ApiPublicJobsMatchRemindersRoute =
+  ApiPublicJobsMatchRemindersRouteImport.update({
+    id: '/api/public/jobs/match-reminders',
+    path: '/api/public/jobs/match-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
@@ -233,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/tournaments/': typeof SiteTournamentsIndexRoute
   '/social/chat/$id': typeof SiteSocialChatIdRoute
   '/social/post/$id': typeof SiteSocialPostIdRoute
+  '/api/public/jobs/match-reminders': typeof ApiPublicJobsMatchRemindersRoute
   '/social/chat/': typeof SiteSocialChatIndexRoute
 }
 export interface FileRoutesByTo {
@@ -266,6 +274,7 @@ export interface FileRoutesByTo {
   '/tournaments': typeof SiteTournamentsIndexRoute
   '/social/chat/$id': typeof SiteSocialChatIdRoute
   '/social/post/$id': typeof SiteSocialPostIdRoute
+  '/api/public/jobs/match-reminders': typeof ApiPublicJobsMatchRemindersRoute
   '/social/chat': typeof SiteSocialChatIndexRoute
 }
 export interface FileRoutesById {
@@ -301,6 +310,7 @@ export interface FileRoutesById {
   '/_site/tournaments/': typeof SiteTournamentsIndexRoute
   '/_site/social/chat/$id': typeof SiteSocialChatIdRoute
   '/_site/social/post/$id': typeof SiteSocialPostIdRoute
+  '/api/public/jobs/match-reminders': typeof ApiPublicJobsMatchRemindersRoute
   '/_site/social/chat/': typeof SiteSocialChatIndexRoute
 }
 export interface FileRouteTypes {
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/tournaments/'
     | '/social/chat/$id'
     | '/social/post/$id'
+    | '/api/public/jobs/match-reminders'
     | '/social/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/tournaments'
     | '/social/chat/$id'
     | '/social/post/$id'
+    | '/api/public/jobs/match-reminders'
     | '/social/chat'
   id:
     | '__root__'
@@ -403,6 +415,7 @@ export interface FileRouteTypes {
     | '/_site/tournaments/'
     | '/_site/social/chat/$id'
     | '/_site/social/post/$id'
+    | '/api/public/jobs/match-reminders'
     | '/_site/social/chat/'
   fileRoutesById: FileRoutesById
 }
@@ -410,6 +423,7 @@ export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiPublicJobsMatchRemindersRoute: typeof ApiPublicJobsMatchRemindersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -638,6 +652,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteSocialPostIdRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/api/public/jobs/match-reminders': {
+      id: '/api/public/jobs/match-reminders'
+      path: '/api/public/jobs/match-reminders'
+      fullPath: '/api/public/jobs/match-reminders'
+      preLoaderRoute: typeof ApiPublicJobsMatchRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -711,6 +732,7 @@ const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiPublicJobsMatchRemindersRoute: ApiPublicJobsMatchRemindersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

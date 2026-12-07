@@ -22,6 +22,7 @@ export type Database = {
           text: string
           tone: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           createdAt?: string
@@ -46,6 +47,7 @@ export type Database = {
           teamName: string
           toYear: number | null
         }
+        ComputedFields: never
         Insert: {
           fromYear: number
           id?: number
@@ -84,6 +86,7 @@ export type Database = {
           targetType: string
           userId: number | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           createdAt?: string
@@ -129,6 +132,7 @@ export type Database = {
           role: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           conversationId: number
           id?: number
@@ -174,6 +178,7 @@ export type Database = {
           poll: Json | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           avatarUrl?: string
           createdAt?: string
@@ -213,6 +218,7 @@ export type Database = {
           followingId: number
           id: number
         }
+        ComputedFields: never
         Insert: {
           createdAt?: string
           followerId: number
@@ -250,6 +256,7 @@ export type Database = {
           status: string
           toId: number
         }
+        ComputedFields: never
         Insert: {
           createdAt?: string
           fromId: number
@@ -289,6 +296,7 @@ export type Database = {
           type: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           caption: string
           id?: number
@@ -318,15 +326,16 @@ export type Database = {
           coverUrl: string
           createdAt: string
           id: number
-          storyIds: Json
+          storyIds: NonNullable<Json>
           title: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           coverUrl?: string
           createdAt?: string
           id?: number
-          storyIds?: Json
+          storyIds?: NonNullable<Json>
           title: string
           userId: number
         }
@@ -334,7 +343,7 @@ export type Database = {
           coverUrl?: string
           createdAt?: string
           id?: number
-          storyIds?: Json
+          storyIds?: NonNullable<Json>
           title?: string
           userId?: number
         }
@@ -357,6 +366,7 @@ export type Database = {
           targetType: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           createdAt?: string
           id?: number
@@ -391,6 +401,7 @@ export type Database = {
           token: string
           used: boolean
         }
+        ComputedFields: never
         Insert: {
           expiresAt: string
           id?: number
@@ -420,15 +431,16 @@ export type Database = {
           formation: string
           id: number
           matchId: number
-          positions: Json
+          positions: NonNullable<Json>
           published: boolean
           teamId: number
         }
+        ComputedFields: never
         Insert: {
           formation?: string
           id?: number
           matchId: number
-          positions?: Json
+          positions?: NonNullable<Json>
           published?: boolean
           teamId: number
         }
@@ -436,7 +448,7 @@ export type Database = {
           formation?: string
           id?: number
           matchId?: number
-          positions?: Json
+          positions?: NonNullable<Json>
           published?: boolean
           teamId?: number
         }
@@ -467,6 +479,7 @@ export type Database = {
           teamId: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           assistId?: number | null
           id?: number
@@ -534,7 +547,7 @@ export type Database = {
           penaltyHome: number | null
           referee: string
           refereeId: number | null
-          refereeNames: Json
+          refereeNames: NonNullable<Json>
           report: string
           round: string
           sheetNumber: number | null
@@ -546,6 +559,7 @@ export type Database = {
           tournamentId: number | null
           views: number
         }
+        ComputedFields: never
         Insert: {
           awayId: number
           awayScore?: number
@@ -563,7 +577,7 @@ export type Database = {
           penaltyHome?: number | null
           referee?: string
           refereeId?: number | null
-          refereeNames?: Json
+          refereeNames?: NonNullable<Json>
           report?: string
           round?: string
           sheetNumber?: number | null
@@ -592,7 +606,7 @@ export type Database = {
           penaltyHome?: number | null
           referee?: string
           refereeId?: number | null
-          refereeNames?: Json
+          refereeNames?: NonNullable<Json>
           report?: string
           round?: string
           sheetNumber?: number | null
@@ -642,6 +656,7 @@ export type Database = {
           readAt: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           messageId: number
@@ -683,6 +698,7 @@ export type Database = {
           text: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           conversationId: number
           createdAt?: string
@@ -729,6 +745,7 @@ export type Database = {
           playerId: number
           voterId: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           matchId: number
@@ -770,6 +787,7 @@ export type Database = {
           title: string
           views: number
         }
+        ComputedFields: never
         Insert: {
           body: string
           category: string
@@ -811,6 +829,7 @@ export type Database = {
           text: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           createdAt?: string
           durationHours?: number
@@ -848,6 +867,7 @@ export type Database = {
           text: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           actorId?: number | null
           createdAt?: string
@@ -891,6 +911,7 @@ export type Database = {
           id: number
           messageId: number
         }
+        ComputedFields: never
         Insert: {
           conversationId: number
           id?: number
@@ -931,6 +952,7 @@ export type Database = {
           teamId: number | null
           userId: number | null
         }
+        ComputedFields: never
         Insert: {
           age: number
           bio?: string
@@ -979,6 +1001,7 @@ export type Database = {
           pollId: number
           voterId: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           optionId: number
@@ -1008,16 +1031,17 @@ export type Database = {
           endsAt: string | null
           id: number
           image: string
-          options: Json
+          options: NonNullable<Json>
           question: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           description?: string
           endsAt?: string | null
           id?: number
           image?: string
-          options?: Json
+          options?: NonNullable<Json>
           question: string
         }
         Update: {
@@ -1026,25 +1050,25 @@ export type Database = {
           endsAt?: string | null
           id?: number
           image?: string
-          options?: Json
+          options?: NonNullable<Json>
           question?: string
         }
         Relationships: []
       }
       posts: {
         Row: {
-          audience: Json
+          audience: NonNullable<Json>
           body: string
           createdAt: string
           editedAt: string | null
-          hashtags: Json
+          hashtags: NonNullable<Json>
           id: number
           matchId: number | null
-          media_urls: Json
+          media_urls: NonNullable<Json>
           mediaType: string
           mediaUrl: string
-          pollOptions: Json
-          pollVoters: Json
+          pollOptions: NonNullable<Json>
+          pollVoters: NonNullable<Json>
           privacy: string
           repostOf: number | null
           status: string
@@ -1053,19 +1077,20 @@ export type Database = {
           userId: number
           views: number
         }
+        ComputedFields: never
         Insert: {
-          audience?: Json
+          audience?: NonNullable<Json>
           body?: string
           createdAt?: string
           editedAt?: string | null
-          hashtags?: Json
+          hashtags?: NonNullable<Json>
           id?: number
           matchId?: number | null
-          media_urls?: Json
+          media_urls?: NonNullable<Json>
           mediaType?: string
           mediaUrl?: string
-          pollOptions?: Json
-          pollVoters?: Json
+          pollOptions?: NonNullable<Json>
+          pollVoters?: NonNullable<Json>
           privacy?: string
           repostOf?: number | null
           status?: string
@@ -1075,18 +1100,18 @@ export type Database = {
           views?: number
         }
         Update: {
-          audience?: Json
+          audience?: NonNullable<Json>
           body?: string
           createdAt?: string
           editedAt?: string | null
-          hashtags?: Json
+          hashtags?: NonNullable<Json>
           id?: number
           matchId?: number | null
-          media_urls?: Json
+          media_urls?: NonNullable<Json>
           mediaType?: string
           mediaUrl?: string
-          pollOptions?: Json
-          pollVoters?: Json
+          pollOptions?: NonNullable<Json>
+          pollVoters?: NonNullable<Json>
           privacy?: string
           repostOf?: number | null
           status?: string
@@ -1105,6 +1130,86 @@ export type Database = {
           },
         ]
       }
+      push_dispatches: {
+        Row: {
+          created_at: string
+          key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
+      push_settings: {
+        Row: {
+          enabled: boolean
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: number
+        }
+        Update: {
+          enabled?: boolean
+          id?: number
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          general: boolean
+          id: string
+          matches: boolean
+          news: boolean
+          p256dh: string
+          reminders: boolean
+          user_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          general?: boolean
+          id?: string
+          matches?: boolean
+          news?: boolean
+          p256dh: string
+          reminders?: boolean
+          user_id: number
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          general?: boolean
+          id?: string
+          matches?: boolean
+          news?: boolean
+          p256dh?: string
+          reminders?: boolean
+          user_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referees: {
         Row: {
           age: number | null
@@ -1117,6 +1222,7 @@ export type Database = {
           photo: string
           userId: number | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           badgeNumber?: string
@@ -1156,15 +1262,16 @@ export type Database = {
           description: string
           id: number
           name: string
-          summary: Json
+          summary: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           createdAt?: string
           description?: string
           id?: number
           name: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Update: {
           active?: boolean
@@ -1172,7 +1279,7 @@ export type Database = {
           description?: string
           id?: number
           name?: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1183,6 +1290,7 @@ export type Database = {
           tokenHash: string
           userId: number
         }
+        ComputedFields: never
         Insert: {
           expiresAt: string
           id?: number
@@ -1207,28 +1315,29 @@ export type Database = {
       }
       site_settings: {
         Row: {
-          branding: Json
+          branding: NonNullable<Json>
           id: number
-          labels: Json
-          moderation: Json
-          privacy: Json
-          social: Json
+          labels: NonNullable<Json>
+          moderation: NonNullable<Json>
+          privacy: NonNullable<Json>
+          social: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
-          branding?: Json
+          branding?: NonNullable<Json>
           id?: number
-          labels?: Json
-          moderation?: Json
-          privacy?: Json
-          social?: Json
+          labels?: NonNullable<Json>
+          moderation?: NonNullable<Json>
+          privacy?: NonNullable<Json>
+          social?: NonNullable<Json>
         }
         Update: {
-          branding?: Json
+          branding?: NonNullable<Json>
           id?: number
-          labels?: Json
-          moderation?: Json
-          privacy?: Json
-          social?: Json
+          labels?: NonNullable<Json>
+          moderation?: NonNullable<Json>
+          privacy?: NonNullable<Json>
+          social?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1243,6 +1352,7 @@ export type Database = {
           teamId: number | null
           userId: number | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           bio?: string
@@ -1292,8 +1402,9 @@ export type Database = {
           type: string
           url: string
           userId: number
-          viewers: Json
+          viewers: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           caption?: string
@@ -1305,7 +1416,7 @@ export type Database = {
           type?: string
           url: string
           userId: number
-          viewers?: Json
+          viewers?: NonNullable<Json>
         }
         Update: {
           archived?: boolean
@@ -1318,7 +1429,7 @@ export type Database = {
           type?: string
           url?: string
           userId?: number
-          viewers?: Json
+          viewers?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1343,6 +1454,7 @@ export type Database = {
           tournamentId: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           endsAt?: string | null
@@ -1400,7 +1512,7 @@ export type Database = {
       }
       teams: {
         Row: {
-          achievements: Json
+          achievements: NonNullable<Json>
           approved: boolean
           awayColor: string
           bio: string
@@ -1416,8 +1528,9 @@ export type Database = {
           stadium: string
           views: number
         }
+        ComputedFields: never
         Insert: {
-          achievements?: Json
+          achievements?: NonNullable<Json>
           approved?: boolean
           awayColor?: string
           bio?: string
@@ -1434,7 +1547,7 @@ export type Database = {
           views?: number
         }
         Update: {
-          achievements?: Json
+          achievements?: NonNullable<Json>
           approved?: boolean
           awayColor?: string
           bio?: string
@@ -1465,8 +1578,9 @@ export type Database = {
           sourceTournamentId: number | null
           startDate: string
           status: string
-          team_ids: Json
+          team_ids: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string
           format?: string
@@ -1479,7 +1593,7 @@ export type Database = {
           sourceTournamentId?: number | null
           startDate: string
           status?: string
-          team_ids?: Json
+          team_ids?: NonNullable<Json>
         }
         Update: {
           description?: string
@@ -1493,7 +1607,7 @@ export type Database = {
           sourceTournamentId?: number | null
           startDate?: string
           status?: string
-          team_ids?: Json
+          team_ids?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1504,6 +1618,7 @@ export type Database = {
           id: number
           userId: number
         }
+        ComputedFields: never
         Insert: {
           at?: string
           conversationId: number
@@ -1547,12 +1662,12 @@ export type Database = {
           mutedUntil: string | null
           name: string
           passwordHash: string
-          permissions: Json
-          preferences: Json
+          permissions: NonNullable<Json>
+          preferences: NonNullable<Json>
           restrictedUntil: string | null
           role: string
           showFollowers: boolean
-          socials: Json
+          socials: NonNullable<Json>
           teamId: number | null
           username: string
           verified: boolean
@@ -1560,6 +1675,7 @@ export type Database = {
           verifiedById: number | null
           verifiedNote: string
         }
+        ComputedFields: never
         Insert: {
           authId?: string | null
           avatar?: string
@@ -1573,12 +1689,12 @@ export type Database = {
           mutedUntil?: string | null
           name: string
           passwordHash?: string
-          permissions?: Json
-          preferences?: Json
+          permissions?: NonNullable<Json>
+          preferences?: NonNullable<Json>
           restrictedUntil?: string | null
           role?: string
           showFollowers?: boolean
-          socials?: Json
+          socials?: NonNullable<Json>
           teamId?: number | null
           username?: string
           verified?: boolean
@@ -1599,12 +1715,12 @@ export type Database = {
           mutedUntil?: string | null
           name?: string
           passwordHash?: string
-          permissions?: Json
-          preferences?: Json
+          permissions?: NonNullable<Json>
+          preferences?: NonNullable<Json>
           restrictedUntil?: string | null
           role?: string
           showFollowers?: boolean
-          socials?: Json
+          socials?: NonNullable<Json>
           teamId?: number | null
           username?: string
           verified?: boolean

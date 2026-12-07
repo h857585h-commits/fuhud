@@ -1,0 +1,10 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { subscribeSchema, endpointSchema, broadcastSchema } from './push-rules';
+export const getPushState = createServerFn({ method: 'POST' }).handler(async () => (await import('./push.server')).readPushState());
+export const subscribePush = createServerFn({ method: 'POST' }).inputValidator((v: unknown) => subscribeSchema.parse(v)).handler(async ({ data }) => (await import('./push.server')).savePushSubscription(data));
+export const unsubscribePush = createServerFn({ method: 'POST' }).inputValidator((v: unknown) => endpointSchema.parse(v)).handler(async ({ data }) => (await import('./push.server')).deletePushSubscription(data));
+export const getPushAdmin = createServerFn({ method: 'POST' }).handler(async () => (await import('./push.server')).readPushAdmin());
+export const setPushEnabled = createServerFn({ method: 'POST' }).inputValidator((v: unknown) => z.boolean().parse(v)).handler(async ({ data }) => (await import('./push.server')).togglePush(data));
+export const sendBroadcastPush = createServerFn({ method: 'POST' }).inputValidator((v: unknown) => broadcastSchema.parse(v)).handler(async ({ data }) => (await import('./push.server')).broadcastPush(data));
+export const sendTestPush = createServerFn({ method: 'POST' }).inputValidator((v: unknown) => endpointSchema.parse(v)).handler(async ({ data }) => (await import('./push.server')).testPush(data));
