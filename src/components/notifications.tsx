@@ -1,56 +1,161 @@
-'use client';
-import { useState } from 'react';
-import Link from '@/lib/next-shims/link';
-import { Bell, Heart, MessageCircle, Users, UserPlus, Send, Flame, ShieldCheck, Trophy, Check, Trash2, Clapperboard } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from './context';
-import { EmptyState } from './ui';
-import { profileOf } from './social';
-import { RelTime } from './times';
-import { UserName } from './badge';
+import { Bell, CheckCircle, Smartphone, AlertCircle, Loader2 } from 'lucide-react';
+import { getPushState, subscribePush, unsubscribePush } from '@/lib/push.functions';
 
-const kindMeta: Record<string, { label: string; Icon: typeof Heart; className: string }> = {
-  like: { label: 'إعجاب', Icon: Heart, className: 'text-red-300' },
-  comment: { label: 'تعليق', Icon: MessageCircle, className: 'text-mint' },
-  reply: { label: 'رد', Icon: MessageCircle, className: 'text-mint' },
-  follow: { label: 'متابعة', Icon: Users, className: 'text-mint' },
-  friend: { label: 'صداقة', Icon: UserPlus, className: 'text-gold' },
-  message: { label: 'رسالة', Icon: Send, className: 'text-mint' },
-  repost: { label: 'إعادة نشر', Icon: Clapperboard, className: 'text-gold' },
-  group: { label: 'مجموعة', Icon: Users, className: 'text-gold' },
-  moderation: { label: 'إدارة', Icon: ShieldCheck, className: 'text-mint' },
-  match: { label: 'مباراة', Icon: Trophy, className: 'text-gold' },
-};
-
-export function NotificationsView() {
-  const { data, act } = useApp();
-  const [filter, setFilter] = useState<'all' | 'social' | 'messages' | 'match'>('all');
-  const items = data.notifications.filter(n => {
-    if (filter === 'all') return true;
-    if (filter === 'messages') return n.kind === 'message' || n.kind === 'group';
-    if (filter === 'match') return n.kind === 'match';
-    return ['like', 'comment', 'reply', 'follow', 'friend', 'repost'].includes(n.kind);
-  });
-  const unread = data.notifications.filter(n => !n.read).length;
-  if (!data.me) return <div className="panel"><EmptyState title="الإشعارات للأعضاء" description="سجّل دخولك لتصلك إعجابات التعليقات والمتابعات ورسائل المجموعة." /></div>;
-  return <>
-    <div className="page-heading"><div><div className="tagline"><Bell size={12} />كل ما يخصك في مكان واحد</div><h1>الإشعارات</h1><p>{unread ? `${unread} إشعار غير مقروء` : 'لا جديد الآن — تابع الملاعب.'}</p></div>
-      <div className="flex gap-2">{unread > 0 && <button className="btn btn-secondary" onClick={() => act('notifications.read', { all: true })}><Check size={15} />تعليم الكل كمقروء</button>}
-        <button className="btn btn-ghost" onClick={() => data.notifications.filter(n => !n.read).forEach(n => act('notifications.read', { id: n.id }, { silent: true }))}><Trash2 size={14} />تصفير القديم</button></div></div>
-    <div className="tabs mb-4">{(['all', 'social', 'messages', 'match'] as const).map(k => <button key={k} className={`tab ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{{ all: 'الكل', social: 'تفاعلات', messages: 'رسائل ومجموعات', match: 'مباريات وبطولات' }[k]}</button>)}</div>
-    <div className="panel">
-      {items.map(n => {
-        const meta = kindMeta[n.kind] || { label: n.kind, Icon: Bell, className: 'text-mint' };
-        const actor = profileOf(data, n.actorId);
-        const Icon = meta.Icon;
-        const body = <>
-          <span className={`avatar !w-10 !h-10 shrink-0 overflow-hidden ${n.read ? '' : '!border-mint'}`}>{actor?.avatar ? <img src={actor.avatar} alt="" className="w-full h-full object-cover" /> : actor?.name?.[0] || <Icon size={16} />}</span>
-          <span className="flex-1 min-w-0"><b className="text-xs block">{n.text}</b>{actor && <span className="mt-1 block"><UserName user={actor} size="sm" /></span>}
-            <span className="text-[10px] muted flex items-center gap-2 mt-1"><Icon size={12} className={meta.className} />{meta.label} · <RelTime date={n.createdAt} />{n.kind === 'message' && <span className="flex items-center gap-1"><Flame size={11} className="text-gold" />streak نشط</span>}</span></span>
-        </>;
-        return n.href?.startsWith('/') ? <Link key={n.id} href={n.href} className={`notif-row ${n.read ? '' : 'unread'}`}>{body}</Link>
-          : <div key={n.id} className={`notif-row ${n.read ? '' : 'unread'}`}>{body}</div>;
-      })}
-      {!items.length && <EmptyState title="لا إشعارات هنا" description="فعّل تفاعلك في الساحة، وستمتلئ هذه القائمة بالحياة." />}
-    </div>
-  </>;
+function urlB64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
 }
+
+export const NotificationsView: React.FC = () => {
+  const { data } = useApp();
+  const [pushSupported, setPushSupported] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window) {
+      setPushSupported(true);
+      navigator.serviceWorker.register('/push-worker.js').then(reg => {
+        reg.pushManager.getSubscription().then(sub => {
+          setIsSubscribed(!!sub);
+        });
+      }).catch(() => {});
+    }
+  }, []);
+
+  const handleTogglePush = async () => {
+    if (!pushSupported || loading) return;
+    setLoading(true);
+    setMessage(null);
+
+    try {
+      const reg = await navigator.serviceWorker.ready;
+
+      if (isSubscribed) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await sub.unsubscribe();
+          await unsubscribePush({ data: { endpoint: sub.endpoint } });
+        }
+        setIsSubscribed(false);
+        setMessage('تم إلغاء تفعيل إشعارات الهاتف');
+      } else {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          setMessage('يجب السماح بالإشعارات من إعدادات المتصفح');
+          setLoading(false);
+          return;
+        }
+
+        const state = await getPushState();
+        if (!state.enabled || !state.publicKey) {
+          setMessage('خدمة الإشعارات متوقفة مؤقتاً في النظام');
+          setLoading(false);
+          return;
+        }
+
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8Array(state.publicKey)
+        });
+
+        const subJson = sub.toJSON();
+        await subscribePush({
+          data: {
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: subJson.keys?.p256dh || '',
+              auth: subJson.keys?.auth || ''
+            },
+            preferences: {
+              matchEvents: true,
+              news: true,
+              announcements: true,
+              reminders: true
+            }
+          }
+        });
+
+        setIsSubscribed(true);
+        setMessage('تم تفعيل إشعارات الهاتف بنجاح!');
+      }
+    } catch (err: any) {
+      setMessage('حدث خطأ أثناء ضبط الإشعارات، حاول مجدداً');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-2xl mx-auto p-4" dir="rtl">
+      {/* بطاقة تفعيل إشعارات الهاتف وشاشة القفل */}
+      <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-5 shadow-lg backdrop-blur-sm">
+        <div className="flex items-start gap-4">
+          <div className="p-3 bg-emerald-500/20 text-emerald-400 rounded-xl">
+            <Smartphone className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-lg font-bold text-white mb-1">إشعارات الهاتف وشاشة القفل</h3>
+            <p className="text-sm text-gray-300 mb-4">
+              فعّل التنبيهات لتصلك الأهداف، الأحداث المباشرة، والأخبار العاجلة إلى شاشة هاتفك مباشرة حتى والموقع مغلق.
+            </p>
+
+            {pushSupported ? (
+              <div className="space-y-2">
+                <button
+                  onClick={handleTogglePush}
+                  disabled={loading}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium transition-all ${
+                    isSubscribed
+                      ? 'bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30'
+                      : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 font-bold'
+                  }`}
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isSubscribed ? 'إلغاء تنبيهات الهاتف' : 'تفعيل إشعارات الهاتف الآن'}
+                </button>
+                {message && (
+                  <p className="text-xs text-emerald-300 mt-2 flex items-center gap-1">
+                    <CheckCircle className="w-3.5 h-3.5 inline" /> {message}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-amber-300 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                متصفحك الحالي لا يدعم إشعارات الويب المباشرة (على الآيفون تأكد من إضافة الموقع للشاشة الرئيسية أولاً).
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* قائمة الإشعارات السابقة للموقع */}
+      <div className="space-y-3">
+        <h4 className="text-sm font-semibold text-gray-400 px-1">سجل التنبيهات الأخيرة</h4>
+        {data.notifications && data.notifications.length > 0 ? (
+          data.notifications.map((n: any) => (
+            <div key={n.id} className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex gap-3">
+              <Bell className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium text-white">{n.title}</p>
+                <p className="text-xs text-gray-400 mt-1">{n.body}</p>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-gray-500 text-center py-8">لا توجد إشعارات سابقة حتى الآن.</p>
+        )}
+      </div>
+    </div>
+  );
+};
