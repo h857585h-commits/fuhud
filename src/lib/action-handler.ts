@@ -246,17 +246,25 @@ export async function POST(request: NextRequest) {
       case 'tournament.delete': allow('canManageTournaments'); await db.delete(s.tournaments).where(eq(s.tournaments.id, num(p, 'id'))); break;
       case 'backup.export': {
         allow('canBackupData');
+        const rawTeams = await db.select().from(s.teams);
+        // تصدير روابط خفيفة للشعارات حتى يكون حجم النسخة صغيراً جداً
+        const cleanTeams = rawTeams.map(t => ({
+          ...t,
+          logo: typeof t.logo === 'string' && t.logo.length > 2000 ? `/${t.id}.png` : (t.logo || `/${t.id}.png`),
+        }));
         const backup = { app: 'manar-football', version: 1, createdAt: new Date().toISOString(),
-          teams: await db.select().from(s.teams), users: await db.select().from(s.users), tournaments: await db.select().from(s.tournaments), referees: await db.select().from(s.referees), players: await db.select().from(s.players), careers: await db.select().from(s.careers), matches: await db.select().from(s.matches), matchEvents: await db.select().from(s.matchEvents), lineups: await db.select().from(s.lineups), news: await db.select().from(s.news), gallery: await db.select().from(s.gallery), comments: await db.select().from(s.comments), polls: await db.select().from(s.polls), pollVotes: await db.select().from(s.pollVotes), motmVotes: await db.select().from(s.motmVotes), seasons: await db.select().from(s.seasons), invites: await db.select().from(s.invites),
+          teams: cleanTeams, users: await db.select().from(s.users), tournaments: await db.select().from(s.tournaments), referees: await db.select().from(s.referees), players: await db.select().from(s.players), careers: await db.select().from(s.careers), matches: await db.select().from(s.matches), matchEvents: await db.select().from(s.matchEvents), lineups: await db.select().from(s.lineups), news: await db.select().from(s.news), gallery: await db.select().from(s.gallery), comments: await db.select().from(s.comments), polls: await db.select().from(s.polls), pollVotes: await db.select().from(s.pollVotes), motmVotes: await db.select().from(s.motmVotes), seasons: await db.select().from(s.seasons), invites: await db.select().from(s.invites),
           siteSettings: await db.select().from(s.siteSettings), announcements: await db.select().from(s.announcements), posts: await db.select().from(s.posts), interactions: await db.select().from(s.interactions), stories: await db.select().from(s.stories), highlights: await db.select().from(s.highlights), notes: await db.select().from(s.notes), follows: await db.select().from(s.follows), friendRequests: await db.select().from(s.friendRequests), conversations: await db.select().from(s.conversations), conversationMembers: await db.select().from(s.conversationMembers), messages: await db.select().from(s.messages), messageReads: await db.select().from(s.messageReads), pinnedMessages: await db.select().from(s.pinnedMessages), notifications: await db.select().from(s.notifications) };
         return NextResponse.json({ ok: true, data: backup }, { headers: { 'Cache-Control': 'no-store' } });
       }
       case 'backup.import': {
         allow('canBackupData'); const backup = p.data as Record<string, unknown[]> | undefined;
-        if (!backup || !Array.isArray(backup.teams) || !backup.teams.length || !Array.isArray(backup.users)) throw new Error('ملف النسخة الاحتياطية غير صالح — تأكد أنه صادر من كرة المنار');
+        if (!backup || !Array.isArray(backup.teams) || !backup.teams.length || !Array.isArray(backup.users)) {
+          throw new Error('ملف النسخة الاحتياطية غير صالح — تأكد أنه صادر من المنصة');
+        }
         type DbTable = Parameters<typeof db.delete>[0];
         const wipe: DbTable[] = [s.messageReads, s.pinnedMessages, s.messages, s.conversationMembers, s.conversations, s.friendRequests, s.follows, s.notes, s.highlights, s.stories, s.interactions, s.posts, s.notifications, s.announcements, s.siteSettings, s.pollVotes, s.motmVotes, s.comments, s.careers, s.gallery, s.lineups, s.matchEvents, s.matches, s.invites, s.news, s.referees, s.tournaments, s.players, s.seasons, s.polls, s.users, s.teams];
-        // Ordered parents → children so foreign keys hold during a single restore.
+        
         const restore: { table: DbTable; rows: unknown[] }[] = [
           { table: s.teams, rows: backup.teams }, { table: s.users, rows: backup.users },
           { table: s.polls, rows: backup.polls || [] }, { table: s.seasons, rows: backup.seasons || [] },
@@ -277,24 +285,32 @@ export async function POST(request: NextRequest) {
         ];
         await db.delete(s.sessions);
         for (const table of wipe) await db.delete(table);
-        // Timestamps arrive as ISO strings in JSON; password hashes from the old platform are never imported
-        // (sign-in now goes through Lovable Cloud accounts, linked by verified email on first login).
+
         const isoDate = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
         const clean = (rows: unknown[], isUsers: boolean) => (rows as Record<string, unknown>[]).map(r => {
           const out: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(r)) out[k] = typeof v === 'string' && /(At|Until)$/.test(k) && isoDate.test(v) ? new Date(v) : v;
-          if (isUsers) { out.passwordHash = ''; out.authId = null; }
+          if (isUsers) {
+            out.passwordHash = '';
+            // الحفاظ على معرف تسجيل الدخول حتى لا يخرج حسابك المالك
+            out.authId = (r.authId as string) || null;
+          }
+          if (typeof out.logo === 'string' && out.logo.length > 2000) {
+            out.logo = `/${out.id}.png`;
+          }
           return out;
         });
+
         for (const part of restore) {
           const rows = clean(part.rows, part.table === s.users);
           for (let i = 0; i < rows.length; i += 40) await db.insert(part.table as never).values(rows.slice(i, i + 40) as never[]);
         }
-        // Explicit ids were restored, so move every id counter past the highest imported id.
+
         for (const name of ['teams', 'users', 'polls', 'seasons', 'tournaments', 'referees', 'players', 'news', 'matches', 'match_events', 'lineups', 'gallery', 'comments', 'careers', 'poll_votes', 'motm_votes', 'invites', 'site_settings', 'announcements', 'posts', 'interactions', 'stories', 'highlights', 'notes', 'follows', 'friend_requests', 'conversations', 'conversation_members', 'messages', 'message_reads', 'pinned_messages', 'notifications', 'sessions', 'typing_signals'])
           await db.execute(sql.raw(`SELECT setval(pg_get_serial_sequence('public."${name}"', 'id'), coalesce((SELECT max(id) FROM public."${name}"), 0) + 1, false)`));
-        return NextResponse.json({ ok: true, message: `اكتملت الاستعادة: ${backup.teams.length} فريقاً وبياناتها كاملة. سجّل دخولك من جديد — يدخل كل عضو ببريده ويختار كلمة مرور جديدة عبر «أول دخول».` });
+        return NextResponse.json({ ok: true, message: `اكتملت الاستعادة بنجاح: تم استرداد ${backup.teams.length} فريقاً وجميع البيانات المرتبطة.` });
       }
+
       case 'social.save': {
         allow('canCustomizeSite'); const keys = ['facebook', 'instagram', 'whatsapp', 'telegram', 'youtube'] as const; const social: Record<string, { url: string; handle: string }> = {};
         for (const key of keys) {
