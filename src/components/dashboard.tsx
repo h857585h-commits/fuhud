@@ -32,7 +32,16 @@ function BackupsSection() {
     setBusy(true); const form = fileRef.current;
     try {
       const parsed = JSON.parse(await file.text()) as Record<string, unknown>;
-      if (!Array.isArray(parsed.teams) || parsed.app !== 'manar-football') throw new Error('هذا الملف ليس نسخة منصة الفهود الرياضية الاحتياطية. اختر ملف JSON صادراً من المنصة.');
+      if (!Array.isArray(parsed.teams) || (parsed.app !== 'manar-football' && parsed.app !== 'fuhud-football')) {
+        throw new Error('هذا الملف ليس نسخة منصة الفهود الرياضية الاحتياطية. اختر ملف JSON صادراً من المنصة.');
+      }
+      // تنحيف حجم الملف فوراً بحذف نصوص الصور الضخمة واستبدالها بمسارات خفيفة
+      if (Array.isArray(parsed.teams)) {
+        parsed.teams = (parsed.teams as Record<string, unknown>[]).map(t => ({
+          ...t,
+          logo: typeof t.logo === 'string' && t.logo.length > 2000 ? `/${t.id}.png` : (t.logo || `/${t.id}.png`),
+        }));
+      }
       if (!window.confirm(`سيتم استبدال كل البيانات الحالية بمحتوى النسخة (${(parsed.teams as unknown[]).length} فرق). هل أنت متأكد تماماً؟`)) return;
       const result = await act('backup.import', { data: parsed }, { silent: true });
       if (result) { notify('استعادة ناجحة! يجري تحديث الصفحة…'); setTimeout(() => window.location.reload(), 1200); }
